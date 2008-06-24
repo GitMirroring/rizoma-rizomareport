@@ -187,6 +187,7 @@ class Producto (Base):
 
 
 
+
 if __name__ == '__main__':
     aux = session.query(User).filter_by(nombre='Cesar').first()
 
