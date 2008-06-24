@@ -20,3 +20,19 @@
 ## Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
 ##
 
+from setuptools import setup
+
+setup(name="Rizoma Reportes",
+      version='0.1',
+      description="A simple tool to display reports of POS rizoma comercio",
+      author="Rizoma Tecnologias Ltda.",
+      author_email="info@rizoma.cl",
+      packages=['rizoma'],
+      package_data={
+        'rizoma':
+            ['ui/*']
+        },
+      entry_points = {'console_scripts':
+                      ['rizoma-report = rizoma.reports:start',]
+                      }
+      )
