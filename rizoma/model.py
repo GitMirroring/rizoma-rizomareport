@@ -20,15 +20,21 @@
 ## Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
 ##
 
+import gtk
+import gobject
+
 #### orm mapping
 ## sqlalchemy
 from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy import create_engine, Table, Column, Integer, String, DateTime, MetaData, ForeignKey
+from sqlalchemy import create_engine, Table, Column, Integer, String, DateTime, Boolean, Float, MetaData, ForeignKey
 from sqlalchemy.orm import sessionmaker
 
 engine = create_engine('postgres://rizoma@localhost/rizoma_new?port=5434', echo=False)
 Session = sessionmaker(bind=engine)
 session = Session()
+
+## kiwi
+from kiwi.python import enum
 
 
 Base = declarative_base()
@@ -121,4 +127,92 @@ class Producto (Base):
 
     def __repr__ (self):
         return "Product<%d, '%s'>" % (self.barcode, self.codigo_corto)
+
+
+class SalesRankingColumns(enum):
+    OBJECT, DESCRIPTION, BRAND, CONTENT, UNIT, STOCK, UNITS_SOLD, COST, CONTRIB, MARGIN = range (10)
+
+
+class SalesRankingListStore(gtk.ListStore):
+    """This class extend the gtk.ListStore to be connected to the gtk.TreeView of the sales ranking.
+    """
+
+    def __init__(self, products):
+        """
+
+        Arguments:
+        - `products`: list of Product class instances
+        """
+        gtk.ListStore.__init__(self, gobject.TYPE_OBJECT)
+        self._products = products
+
+        self._col_types = [gobject.TYPE_OBJECT,
+                           gobject.TYPE_STRING,  # description
+                           gobject.TYPE_STRING,  # brand
+                           gobject.TYPE_STRING,  # content
+                           gobject.TYPE_STRING,  # unit
+                           gobject.TYPE_FLOAT,   # stock
+                           gobject.TYPE_FLOAT,   # units sold
+                           gobject.TYPE_FLOAT,   # cost
+                           gobject.TYPE_FLOAT,   # contrib
+                           gobject.TYPE_FLOAT]   # margin
+
+    def get_n_columns(self):
+        """Returns the number of columns supported by the model
+
+        Arguments:
+        - `self`:
+        """
+        assert self is SalesRankingListStore, \
+               TypeError("must pass a SalesRankingListStore instance")
+
+        return len(self._col_types)
+
+    def get_column_type(self, index):
+        """Returns the type of the column index
+
+        Arguments:
+        - `self`:
+        - `index`:
+        """
+        assert (index is int) and (index>=0) and (index < self._N_COLUMNS), \
+               RuntimeError("index must be an int and between 0 and %s" % (self._N_COLUMNS))
+
+        return self._col_types[index]
+
+    def get_value(self, iter, column):
+        """Returns the value at column at the path pointed to by iter
+
+        Arguments:
+        - `self`:
+        - `iter`:
+        - `column`:
+        """
+        obj = gtk.ListStore.get_value (self, iter, 0)
+
+        if column == SalesRankingColumns.OBJECT:
+            return obj
+        elif column == SalesRankingColumns.DESCRIPTION:
+            return obj.descripcion
+        elif column == SalesRankingColumns.BRAND:
+            return obj.marca
+        elif column == SalesRankingColumns.CONTENT:
+            return obj.contenido
+        elif column == SalesRankingColumns.UNIT:
+            return obj.unidad
+        elif column == SalesRankingColumns.STOCK:
+            return obj.stock
+        elif column == SalesRankingColumns.UNITS_SOLD:
+            return obj.vendidos
+        elif column == SalesRankingColumns.COST:
+            return obj.get_cost()
+        elif column == SalesRankingColumns.CONTRIB:
+            return obj.get_contribution()
+        elif column == SalesRankingColumns.MARGIN:
+            return obj.get_margin()
+        else:
+            return None
+
+gobject.type_register (SalesRankingListStore)
+
 
