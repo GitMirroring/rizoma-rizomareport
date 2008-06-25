@@ -27,6 +27,8 @@ import psycopg2
 
 from pkg_resources import resource_filename
 
+from rizoma.model import *
+
 ##
 def start():
     MainWindow()
