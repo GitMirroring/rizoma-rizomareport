@@ -167,7 +167,7 @@ class MainWindow:
 
         store = gtk.ListStore (gobject.TYPE_STRING,
                                gobject.TYPE_STRING,
-                               gobject.TYPE_INT,
+                               gobject.TYPE_STRING,
                                gobject.TYPE_STRING,
                                gobject.TYPE_DOUBLE,
                                gobject.TYPE_INT,
@@ -241,6 +241,9 @@ class MainWindow:
         str_begin = self.date_begin_entry.get_text()
         str_end = self.date_end_entry.get_text()
 
+        if current_page != 2 and len (str_begin) == 0 or len (str_end) == 0:
+            return
+
         if current_page == 1:
             tree = self.builder.get_object ('tree_view_sell_rank')
-            rank = RankSell (tree.get_model ())
+            rank = RankSell (tree.get_model (), str_begin, str_end)
