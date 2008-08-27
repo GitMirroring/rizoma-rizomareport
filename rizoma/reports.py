@@ -290,3 +290,29 @@ class MainWindow:
         elif current_page == 1:
             tree = self.builder.get_object ('tree_view_sell_rank')
             rank = RankSell (tree.get_model (), str_begin, str_end)
+
+        elif current_page == 2:
+            cash_date = self.builder.get_object ('entry_money_box_date').get_text ()
+
+            if len (cash_date) == 0:
+                return
+
+            data = RizomaData ()
+            rows = data.Execute ("select to_char (open_date, 'DD-MM-YYYY HH24:MI') as open_date_formatted, to_char (close_date, 'DD-MM-YYYY HH24:MI') as close_date_formatted, * from cash_box_report (to_date ('%s', 'YYYY-MM-DD'))" % cash_date)
+
+            for row in rows:
+                self.builder.get_object ('lbl_open').set_text (row['open_date_formatted'])
+                self.builder.get_object ('lbl_close').set_text (row['close_date_formatted'])
+                self.builder.get_object ('lbl_mbox_start').set_text (str (row['cash_box_start']))
+                self.builder.get_object ('lbl_mbox_cash').set_text (str (row['cash_sells']))
+                self.builder.get_object ('lbl_mbox_payed_money').set_text (str (row['cash_payed_money']))
+                self.builder.get_object ('lbl_mbox_other').set_text (str (row['cash_income']))
+                self.builder.get_object ('lbl_mbox_ingr_total').set_text (str (row['cash_sells'] + row['cash_income']))
+                self.builder.get_object ('lbl_mbox_out').set_text (str (row['cash_outcome']))
+                self.builder.get_object ('lbl_mbox_out_total').set_text (str (row['cash_outcome']))
+
+                self.builder.get_object ('lbl_money_box_total').set_text (str (
+                    (row['cash_box_start'] + row['cash_sells'] + row['cash_income'] + row['cash_payed_money'])
+                    -
+                    (row['cash_outcome'])
+                    ))
