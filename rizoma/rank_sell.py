@@ -21,13 +21,25 @@
 ##
 
 import gtk
+import rizoma_db
 from rizoma import rizoma_db
 
 class RankSell:
-    def __init__ (self, list_store):
+    def __init__ (self, list_store, date_begin, date_end):
         list_store.clear()
 
-        data = RizomaData ()
-        rows = data.Execute ("select * from ranking_ventas ((now() - interval '1 month')::date, now()::date)")
+        data = rizoma_db.RizomaData ()
+        rows = data.Execute ("select * from ranking_ventas (to_date ('%s', 'YYYY-MM-DD'), to_date ('%s', 'YYYY-MM-DD'))" % (date_begin, date_end))
 
-        print rows
+        for row in rows:
+            list_store.append ( [
+                    row["descripcion"],
+                    row["marca"],
+                    row["contenido"],
+                    row["unidad"],
+                    float (row["amount"]),
+                    row["sold_amount"],
+                    int (row["costo"]),
+                    int (row["contrib"]),
+                    float (row["contrib"] / row["costo"] * 100),
+                    ] )
