@@ -20,7 +20,7 @@
 ## Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
 ##
 
-from setuptools import setup
+from distutils.core import setup
 
 setup(name="Rizoma Reportes",
       version='0.1',
@@ -32,7 +32,5 @@ setup(name="Rizoma Reportes",
         'rizoma':
             ['ui/*']
         },
-      entry_points = {'console_scripts':
-                      ['rizoma-report = rizoma.reports:start',]
-                      }
+      scripts=['scripts/rizoma-reports.py']
       )
