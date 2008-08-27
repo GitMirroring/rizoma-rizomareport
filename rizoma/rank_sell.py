@@ -22,13 +22,13 @@
 
 import gtk
 import rizoma_db
-from rizoma import rizoma_db
+from rizoma.rizoma_db import *
 
 class RankSell:
     def __init__ (self, list_store, date_begin, date_end):
         list_store.clear()
 
-        data = rizoma_db.RizomaData ()
+        data = RizomaData ()
         rows = data.Execute ("select * from ranking_ventas (to_date ('%s', 'YYYY-MM-DD'), to_date ('%s', 'YYYY-MM-DD'))" % (date_begin, date_end))
 
         for row in rows:
