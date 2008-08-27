@@ -26,7 +26,7 @@ import psycopg2.extras
 class RizomaData:
     def __init__(self):
         self.conn = psycopg2.connect ('dbname=rizoma user=zeus password=test host=localhost sslmode=require')
-        self.cur = conn.cursor (cursor_factory=psycopg2.extras.DictCursor)
+        self.cur = self.conn.cursor (cursor_factory=psycopg2.extras.DictCursor)
 
     def Execute(self, query):
         self.cur.execute (query)
