@@ -25,7 +25,7 @@ import gobject
 from datetime import *
 from pkg_resources import resource_filename
 from rizoma.rank_sell import *
-
+from rizoma.rizoma_db import *
 
 class calendario:
     def __init__ (self, entry):
@@ -94,9 +94,14 @@ class MainWindow:
                                gobject.TYPE_STRING,
                                gobject.TYPE_STRING,
                                gobject.TYPE_STRING,
-                               gobject.TYPE_STRING);
+                               gobject.TYPE_STRING)
         tree = self.builder.get_object ("tree_view_sells")
-        tree.set_model (store);
+        tree.set_model (store)
+
+        tree_sel = tree.get_selection ()
+        tree_sel.connect ('changed',
+                          self.on_tree_selection_sell_changed,
+                          None)
 
         column = gtk.TreeViewColumn ('Fecha')
         tree.append_column (column)
@@ -236,6 +241,27 @@ class MainWindow:
 
         gtk.main()
 
+    def on_tree_selection_sell_changed (self, selection, data):
+        (model, iter) = selection.get_selected ()
+
+        (sell_id,) = model.get (iter, 1)
+
+        data = RizomaData ()
+        rows = data.Execute ("SELECT descripcion ||' '|| marca ||' '|| contenido ||' '|| unidad as long_desc, cantidad, venta_detalle.precio, (cantidad * venta_detalle.precio)::int AS monto FROM venta_detalle, producto WHERE producto.barcode=venta_detalle.barcode and id_venta=%s" % sell_id)
+
+        tree = self.builder.get_object ("tree_view_sell_detail")
+        store = tree.get_model ()
+        store.clear()
+
+        for row in rows:
+            store.append ( [
+                    row['long_desc'],
+                    row['cantidad'],
+                    row['precio'],
+                    row['monto']
+                    ] )
+
+
     def on_btn_get_stat_clicked (self, button):
         current_page = self.ntbk_reports.get_current_page ()
         str_begin = self.date_begin_entry.get_text()
@@ -244,6 +270,23 @@ class MainWindow:
         if current_page != 2 and len (str_begin) == 0 or len (str_end) == 0:
             return
 
-        if current_page == 1:
+        if current_page == 0:
+            data = RizomaData ()
+            rows = data.Execute ("SELECT id, maquina, vendedor, monto, to_char (fecha, 'DD/MM/YY HH:MM') as fmt_fecha, tipo_venta FROM venta WHERE fecha>= to_date ('%s', 'YYYY-MM-DD') and fecha <= to_date ('%s', 'YYYY-MM-DD') and id not in  (select id_sale from venta_anulada) ORDER BY fecha DESC" % (str_begin, str_end))
+
+            tree = self.builder.get_object ('tree_view_sells')
+            store = tree.get_model ()
+
+            for row in rows:
+                store.append ( [
+                        row['fmt_fecha'],
+                        row['id'],
+                        row['maquina'],
+                        row['vendedor'],
+                        row['monto'],
+                        row['tipo_venta']
+                        ] )
+
+        elif current_page == 1:
             tree = self.builder.get_object ('tree_view_sell_rank')
             rank = RankSell (tree.get_model (), str_begin, str_end)
