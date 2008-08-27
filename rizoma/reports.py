@@ -20,74 +20,227 @@
 ## Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
 ##
 
-import logging
 import gtk
-import gtk.glade
-import psycopg2
-
+import gobject
+from datetime import *
 from pkg_resources import resource_filename
+from rizoma.rank_sell import *
 
-from rizoma.model import *
 
-##
-def start():
-    MainWindow()
+class calendario:
+    def __init__ (self, entry):
+        self.entry_date = entry
+        previous_date = self.entry_date.get_text()
+
+        window = gtk.Window (gtk.WINDOW_TOPLEVEL);
+
+        window.connect ('focus-out-event',
+                        self.on_calendar_focus_out,
+                        None)
+
+        calendar = gtk.Calendar ()
+        window.add (calendar)
+
+        calendar.connect ('day-selected-double-click',
+                          self.on_calendar_day_selected_double_click,
+                          None)
+
+        window_gdk = self.entry_date.get_parent_window()
+        (x, y) = window_gdk.get_origin()
+
+        x = x + self.entry_date.allocation.x
+        y = y + self.entry_date.allocation.y + self.entry_date.allocation.height
+
+        if x < 0:
+            x = 0
+        if y < 0:
+            y = 0
+
+        window.move (x, y)
+        window.show_all ()
+
+    def on_calendar_day_selected_double_click (self, calendar, data=None):
+        (year, month, day) = calendar.get_date ()
+
+        fecha = date (year, month + 1, day)
+        self.entry_date.set_text (fecha.isoformat())
+
+        window = calendar.get_toplevel()
+        window.destroy()
+
+    def on_calendar_focus_out (self, window, event, data):
+        window.destroy()
+
 
 class MainWindow:
     def __init__(self):
-        self.gladefile = resource_filename('rizoma.ui', 'rizoma-report.glade')
+        self.ui_file = resource_filename ('rizoma.ui', 'rizoma-report.ui')
 
-        self._wTree = gtk.glade.XML(self.gladefile)
+        self.builder = gtk.Builder ()
+        self.builder.add_from_file (self.ui_file)
 
-        signals_dic = {"on_toolbtn_print_clicked":self._on_toolbtn_print_clicked}
+        self.ntbk_reports = self.builder.get_object ('ntbk_reports')
 
-        self._wTree.signal_autoconnect (signals_dic)
+        self.date_begin_entry = self.builder.get_object ('entry_date_begin')
+        self.date_end_entry = self.builder.get_object ('entry_date_end')
 
-        self._wTree.get_widget("wnd_report").show_all()
+        signals_dic = { "on_btn_quit_clicked" : gtk.main_quit,
+                        "on_btn_get_stat_clicked" : self.on_btn_get_stat_clicked,
+                        "display_calendar" : calendario}
+        self.builder.connect_signals (signals_dic)
+
+        store = gtk.ListStore (gobject.TYPE_STRING,
+                               gobject.TYPE_STRING,
+                               gobject.TYPE_STRING,
+                               gobject.TYPE_STRING,
+                               gobject.TYPE_STRING,
+                               gobject.TYPE_STRING);
+        tree = self.builder.get_object ("tree_view_sells")
+        tree.set_model (store);
+
+        column = gtk.TreeViewColumn ('Fecha')
+        tree.append_column (column)
+        renderer = gtk.CellRendererText ()
+        column.pack_start (renderer, True)
+        column.add_attribute (renderer, 'text', 0)
+
+        column = gtk.TreeViewColumn ('ID Venta')
+        tree.append_column (column)
+        renderer = gtk.CellRendererText ()
+        column.pack_start (renderer, True)
+        column.add_attribute (renderer, 'text', 1)
+
+        column = gtk.TreeViewColumn ('Maq.')
+        tree.append_column (column)
+        renderer = gtk.CellRendererText ()
+        column.pack_start (renderer, True)
+        column.add_attribute (renderer, 'text', 2)
+
+        column = gtk.TreeViewColumn ('Vendedor')
+        tree.append_column (column)
+        renderer = gtk.CellRendererText ()
+        column.pack_start (renderer, True)
+        column.add_attribute (renderer, 'text', 3)
+
+        column = gtk.TreeViewColumn ('Monto')
+        tree.append_column (column)
+        renderer = gtk.CellRendererText ()
+        column.pack_start (renderer, True)
+        column.add_attribute (renderer, 'text', 4)
+
+        column = gtk.TreeViewColumn ('Tipo Pago')
+        tree.append_column (column)
+        renderer = gtk.CellRendererText ()
+        column.pack_start (renderer, True)
+        column.add_attribute (renderer, 'text', 5)
+
+        store = gtk.ListStore (gobject.TYPE_STRING,
+                               gobject.TYPE_STRING,
+                               gobject.TYPE_STRING,
+                               gobject.TYPE_STRING)
+        tree = self.builder.get_object ("tree_view_sell_detail")
+        tree.set_model (store);
+
+        column = gtk.TreeViewColumn ('Producto')
+        tree.append_column (column)
+        renderer = gtk.CellRendererText ()
+        column.pack_start (renderer, True)
+        column.add_attribute (renderer, 'text', 0)
+
+        column = gtk.TreeViewColumn ('Cantidad')
+        tree.append_column (column)
+        renderer = gtk.CellRendererText ()
+        column.pack_start (renderer, True)
+        column.add_attribute (renderer, 'text', 1)
+
+        column = gtk.TreeViewColumn ('Unitario')
+        tree.append_column (column)
+        renderer = gtk.CellRendererText ()
+        column.pack_start (renderer, True)
+        column.add_attribute (renderer, 'text', 2)
+
+        column = gtk.TreeViewColumn ('Total')
+        tree.append_column (column)
+        renderer = gtk.CellRendererText ()
+        column.pack_start (renderer, True)
+        column.add_attribute (renderer, 'text', 3)
+
+        store = gtk.ListStore (gobject.TYPE_STRING,
+                               gobject.TYPE_STRING,
+                               gobject.TYPE_INT,
+                               gobject.TYPE_STRING,
+                               gobject.TYPE_DOUBLE,
+                               gobject.TYPE_INT,
+                               gobject.TYPE_INT,
+                               gobject.TYPE_INT,
+                               gobject.TYPE_DOUBLE);
+        tree = self.builder.get_object ("tree_view_sell_rank")
+        tree.set_model (store);
+
+        column = gtk.TreeViewColumn ('Producto')
+        tree.append_column (column)
+        renderer = gtk.CellRendererText ()
+        column.pack_start (renderer, True)
+        column.add_attribute (renderer, 'text', 0)
+
+        column = gtk.TreeViewColumn ('Marca')
+        tree.append_column (column)
+        renderer = gtk.CellRendererText ()
+        column.pack_start (renderer, True)
+        column.add_attribute (renderer, 'text', 1)
+
+        column = gtk.TreeViewColumn ('Medida')
+        tree.append_column (column)
+        renderer = gtk.CellRendererText ()
+        column.pack_start (renderer, True)
+        column.add_attribute (renderer, 'text', 2)
+
+        column = gtk.TreeViewColumn ('Unid.')
+        tree.append_column (column)
+        renderer = gtk.CellRendererText ()
+        column.pack_start (renderer, True)
+        column.add_attribute (renderer, 'text', 3)
+
+        column = gtk.TreeViewColumn ('Unidades')
+        tree.append_column (column)
+        renderer = gtk.CellRendererText ()
+        column.pack_start (renderer, True)
+        column.add_attribute (renderer, 'text', 4)
+
+        column = gtk.TreeViewColumn ('Vendido $')
+        tree.append_column (column)
+        renderer = gtk.CellRendererText ()
+        column.pack_start (renderer, True)
+        column.add_attribute (renderer, 'text', 5)
+
+        column = gtk.TreeViewColumn ('Costo $')
+        tree.append_column (column)
+        renderer = gtk.CellRendererText ()
+        column.pack_start (renderer, True)
+        column.add_attribute (renderer, 'text', 6)
+
+        column = gtk.TreeViewColumn ('Contrib $')
+        tree.append_column (column)
+        renderer = gtk.CellRendererText ()
+        column.pack_start (renderer, True)
+        column.add_attribute (renderer, 'text', 7)
+
+        column = gtk.TreeViewColumn ('Margen %')
+        tree.append_column (column)
+        renderer = gtk.CellRendererText ()
+        column.pack_start (renderer, True)
+        column.add_attribute (renderer, 'text', 8)
+
+        self.main_window = self.builder.get_object ('wnd_reports')
+        self.main_window.show_all ()
 
         gtk.main()
 
-    def _on_toolbtn_print_clicked (self):
-        pass
+    def on_btn_get_stat_clicked (self, button):
+        current_page = self.ntbk_reports.get_current_page ()
+        str_begin = self.date_begin_entry.get_text()
+        str_end = self.date_end_entry.get_text()
 
-class SalesRanking:
-    """
-    Create a new sales rank
-    """
-
-    def __init__(self, starts, ends):
-        """
-        Arguments:
-        - `starts`:
-        - `ends`:
-        """
-        self._starts = starts
-        self._ends = ends
-
-        try:
-            conn = psycopg2.connect("dbname='template1' user='dbuser' host='localhost' password='dbpass'")
-        except:
-            print "I am unable to connect to the database"
-
-        cur = conn.cursor()
-        rows = cur.fetchall()
-
-
-
-class Configuration(object):
-    """
-    """
-
-    def __init__(self):
-        """
-        """
-        self._path = None
-
-
-
-
-
-if __name__ == '__main__':
-    aux = session.query(User).filter_by(nombre='Cesar').first()
-
-    print aux
+        if current_page == 1:
+            tree = self.builder.get_object ('tree_view_sell_rank')
+            rank = RankSell (tree.get_model ())
