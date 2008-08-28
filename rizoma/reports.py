@@ -276,6 +276,7 @@ class MainWindow:
 
             tree = self.builder.get_object ('tree_view_sells')
             store = tree.get_model ()
+            store.clear ()
 
             for row in rows:
                 store.append ( [
@@ -286,6 +287,36 @@ class MainWindow:
                         row['monto'],
                         row['tipo_venta']
                         ] )
+
+            rows = data.Execute ("SELECT SUM ((SELECT SUM (cantidad * precio) FROM venta_detalle WHERE id_venta=venta.id)) as total, count (*) as total_n FROM venta WHERE fecha>=to_timestamp ('%s', 'YYYY-MM-DD') AND fecha <to_timestamp ('%s', 'YYYY-MM-DD') and (SELECT forma_pago FROM documentos_emitidos WHERE id=id_documento)=0" % (str_begin, str_end))
+            for row in rows:
+                total_cash = row['total']
+                total_cash_n = row['total_n']
+
+            rows = data.Execute ("SELECT SUM ((SELECT SUM (cantidad * precio) FROM venta_detalle WHERE id_venta=venta.id)) as total, count (*) as total_n FROM venta WHERE fecha>=to_timestamp ('%s', 'YYYY-MM-DD') AND fecha <to_timestamp ('%s', 'YYYY-MM-DD') and (SELECT forma_pago FROM documentos_emitidos WHERE id=id_documento) in (2,3)" % (str_begin, str_end))
+            for row in rows:
+                total_credit = row['total']
+                total_credit_n = row['total_n']
+
+            rows = data.Execute ("SELECT SUM ((SELECT SUM (cantidad * precio) FROM venta_detalle WHERE id_venta=venta.id)) as total, count (*) as total_n FROM venta WHERE fecha>=to_timestamp ('%s', 'YYYY-MM-DD') AND fecha <to_timestamp ('%s', 'YYYY-MM-DD') and (SELECT forma_pago FROM documentos_emitidos WHERE id=id_documento)=0" % (str_begin, str_end))
+            for row in rows:
+                total = row['total']
+                total_n = row['total_n']
+
+            if total_cash != None:
+                self.builder.get_object ('lbl_sell_cash_amount').set_markup ('<span size="x-large">$ %d</span>' % total_cash)
+                self.builder.get_object ('lbl_sell_cash_n').set_markup ('<span size="x-large">%d</span>' % total_cash_n)
+                self.builder.get_object ('lbl_sell_cash_average').set_markup ('<span size="x-large">%d</span>' % (total_cash / total_cash_n))
+
+            if total_credit != None:
+                self.builder.get_object ('lbl_sell_credit_amount').set_markup ('<span size="x-large">$ %d</span>' % total_credit)
+                self.builder.get_object ('lbl_sell_credit_n').set_markup ('<span size="x-large"> $ %d</span>' % total_credit_n)
+                self.builder.get_object ('lbl_sell_credit_average').set_markup ('<span size="x-large"> $ %d</span>' % (total_credit / total_credit_n))
+
+            if total != None:
+                self.builder.get_object ('lbl_sell_total_amount').set_markup ('<span size="x-large"> $ %d</span>' % total)
+                self.builder.get_object ('lbl_sell_total_n').set_markup ('<span size="x-large"> $ %d</span>' % total_n)
+                self.builder.get_object ('lbl_sell_average').set_markup ('<span size="x-large"> $ %d</span>' % (total / total_n))
 
         elif current_page == 1:
             tree = self.builder.get_object ('tree_view_sell_rank')
