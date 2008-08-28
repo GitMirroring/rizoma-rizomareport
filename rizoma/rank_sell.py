@@ -31,15 +31,27 @@ class RankSell:
         data = RizomaData ()
         rows = data.Execute ("select * from ranking_ventas (to_date ('%s', 'YYYY-MM-DD'), to_date ('%s', 'YYYY-MM-DD'))" % (date_begin, date_end))
 
+        self.vendidos = 0
+        self.costo = 0
+        self.contrib = 0
+
         for row in rows:
+
+            self.vendidos = self.vendidos + row['sold_amount']
+            self.costo = self.costo + row['costo']
+            self.contrib = self.contrib + row['contrib']
+
             list_store.append ( [
-                    row["descripcion"],
-                    row["marca"],
-                    row["contenido"],
-                    row["unidad"],
-                    float (row["amount"]),
-                    row["sold_amount"],
-                    int (row["costo"]),
-                    int (row["contrib"]),
-                    float (row["contrib"] / row["costo"] * 100),
+                    row['descripcion'],
+                    row['marca'],
+                    row['contenido'],
+                    row['unidad'],
+                    float (row['amount']),
+                    row['sold_amount'],
+                    int (row['costo']),
+                    int (row['contrib']),
+                    float (row['contrib'] / row['costo'] * 100),
                     ] )
+
+    def get_totals (self):
+        return (self.vendidos, self.costo, self.contrib)
