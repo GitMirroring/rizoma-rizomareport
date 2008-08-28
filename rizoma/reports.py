@@ -291,6 +291,19 @@ class MainWindow:
             tree = self.builder.get_object ('tree_view_sell_rank')
             rank = RankSell (tree.get_model (), str_begin, str_end)
 
+            (vendidos, costo, contrib) = rank.get_totals ()
+
+            self.builder.get_object ('lbl_rank_sold').set_markup ('<span size="x-large">$ %d</span>' % vendidos)
+            self.builder.get_object ('lbl_rank_cost').set_markup ('<span size="x-large">$ %d</span>' % costo)
+            self.builder.get_object ('lbl_rank_contrib').set_markup ('<span size="x-large">$ %d</span>' % contrib)
+
+            margen = (contrib / costo ) * 100
+
+            if margen != 0:
+                self.builder.get_object ('lbl_rank_margin').set_markup ('<span size="x-large">%d %%</span>' % margen)
+            else:
+                self.builder.get_object ('lbl_rank_margin').set_markup ('<span size="x-large">0 %%</span>')
+
         elif current_page == 2:
             cash_date = self.builder.get_object ('entry_money_box_date').get_text ()
 
