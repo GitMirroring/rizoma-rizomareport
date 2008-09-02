@@ -25,8 +25,11 @@ from distutils.core import setup
 setup(name="Rizoma Reportes",
       version='0.1',
       description="A simple tool to display reports of POS rizoma comercio",
-      author="Rizoma Tecnologias Ltda.",
+      author="Rizoma Tecnologia Ltda.",
       author_email="info@rizoma.cl",
+      maintainer="Jonathan Gonzalez V.",
+      maintaine_email="jonathan@rizoma.cl",
+      url="http://www.rizoma.cl",
       packages=['rizoma'],
       package_data={
         'rizoma':
