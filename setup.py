@@ -21,6 +21,27 @@
 ##
 
 from distutils.core import setup
+import sys
+
+required_modules = ('gtk',
+                    'gobject',
+                    'pkg_resources',
+                    'psycopg2',
+                    'pychart')
+
+def check_modules ():
+    ok = True
+    for module in required_modules:
+        try:
+            exec ('import %s' % module)
+        except ImportError:
+            ok = False
+            print 'Error: %s is required to build this package' % module
+
+    if not ok:
+        sys.exit(1)
+
+check_modules ()
 
 setup(name="Rizoma Reportes",
       version='0.1',
